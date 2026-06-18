@@ -14,6 +14,8 @@ const elements = {
     refreshBtn: document.getElementById('refreshBtn'),
     refreshIcon: document.getElementById('refreshIcon'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    themeIcon: document.getElementById('themeIcon'),
     syncStatus: document.getElementById('syncStatus'),
     statusText: document.querySelector('#syncStatus .status-text'),
     
@@ -47,6 +49,7 @@ const elements = {
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     setupEventListeners();
     fetchReleases(false);
 });
@@ -63,6 +66,11 @@ function setupEventListeners() {
     // Export CSV Actions
     elements.exportCsvBtn.addEventListener('click', () => {
         exportToCsv();
+    });
+
+    // Theme Toggle Action
+    elements.themeToggleBtn.addEventListener('click', () => {
+        toggleTheme();
     });
 
     // Search Input
@@ -561,5 +569,36 @@ function exportToCsv() {
     } catch (err) {
         console.error(err);
         showToast('Export to CSV failed.', 'error');
+    }
+}
+
+// Initialise Theme settings on startup
+function initTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-theme');
+        updateThemeIcon(true);
+    } else {
+        document.body.classList.remove('light-theme');
+        updateThemeIcon(false);
+    }
+}
+
+// Toggle between light and dark theme
+function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-theme');
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    updateThemeIcon(isLight);
+    showToast(`Swapped to ${isLight ? 'Light' : 'Dark'} theme`, 'info');
+}
+
+// Update icon on the toggle button
+function updateThemeIcon(isLight) {
+    if (isLight) {
+        elements.themeIcon.className = 'fa-solid fa-moon';
+        elements.themeToggleBtn.title = 'Switch to Dark Theme';
+    } else {
+        elements.themeIcon.className = 'fa-solid fa-sun';
+        elements.themeToggleBtn.title = 'Switch to Light Theme';
     }
 }
