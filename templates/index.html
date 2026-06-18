@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium real-time dashboard for Google Cloud BigQuery Release Notes, with advanced filtering, search, and integrated Twitter sharing.">
+    <title>BigQuery Release Hub</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow secondary"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <i class="fa-solid fa-bolt overlay-icon"></i>
+                </div>
+                <div>
+                    <h1>BigQuery Release Hub</h1>
+                    <p class="subtitle">Real-time developer updates and feed sync</p>
+                </div>
+            </div>
+            
+            <div class="actions-area">
+                <div class="sync-status" id="syncStatus">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">Synced</span>
+                </div>
+                <button id="refreshBtn" class="btn btn-primary btn-icon" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate spinner-icon" id="refreshIcon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar glass-panel">
+            <div class="stat-card">
+                <span class="stat-label">Total Notes</span>
+                <span class="stat-val" id="statTotal">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Latest Update</span>
+                <span class="stat-val" id="statLatest">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Feed Provider</span>
+                <span class="stat-val provider-val">Google Cloud</span>
+            </div>
+        </section>
+
+        <!-- Control Bar (Search & Filter) -->
+        <div class="controls-container">
+            <div class="search-wrapper glass-panel">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Search releases by feature, keyword, or text..." autocomplete="off">
+                <button id="clearSearchBtn" class="clear-search-btn" title="Clear Search" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filters-scroll">
+                <div class="filters-container" id="categoryFilters">
+                    <button class="filter-tab active" data-type="ALL">All Updates <span class="badge" id="badgeAll">0</span></button>
+                    <button class="filter-tab" data-type="Feature">Features <span class="badge" id="badgeFeature">0</span></button>
+                    <button class="filter-tab" data-type="Change">Changes <span class="badge" id="badgeChange">0</span></button>
+                    <button class="filter-tab" data-type="Deprecation">Deprecations <span class="badge" id="badgeDeprecation">0</span></button>
+                    <button class="filter-tab" data-type="Announcement">Announcements <span class="badge" id="badgeAnnouncement">0</span></button>
+                    <button class="filter-tab" data-type="Issue">Issues <span class="badge" id="badgeIssue">0</span></button>
+                    <button class="filter-tab" data-type="Other">Other <span class="badge" id="badgeOther">0</span></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state glass-panel">
+                <div class="loader-ring">
+                    <div></div><div></div><div></div><div></div>
+                </div>
+                <h3>Fetching Release Notes</h3>
+                <p>Retrieving latest information from Google BigQuery RSS Feed...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state glass-panel" style="display: none;">
+                <div class="empty-icon">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3>No Release Notes Found</h3>
+                <p>We couldn't find any release notes matching your search or filters. Try adjusting your queries!</p>
+                <button id="resetFiltersBtn" class="btn btn-secondary">Reset Search & Filters</button>
+            </div>
+
+            <!-- Notes List Grid -->
+            <div id="notesList" class="notes-grid" style="display: none;">
+                <!-- Dynamically populated -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 BigQuery Release Hub. Powered by Python Flask, Vanilla JS, and Cloud Feeds.</p>
+        </footer>
+    </div>
+
+    <!-- Twitter Composer Drawer / Modal (Glassmorphic) -->
+    <div class="modal-overlay" id="tweetModal">
+        <div class="modal-card glass-panel">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <i class="fa-brands fa-x-twitter tweet-brand-icon"></i>
+                    <h2>Share Update to Twitter / X</h2>
+                </div>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="source-preview-box">
+                    <div class="preview-meta">
+                        <span class="preview-badge" id="previewBadge">Feature</span>
+                        <span class="preview-date" id="previewDate">June 17, 2026</span>
+                    </div>
+                    <p class="preview-text" id="previewSourceText"></p>
+                </div>
+                
+                <div class="composer-area">
+                    <label for="tweetContent" class="composer-label">Draft Tweet</label>
+                    <div class="textarea-wrapper">
+                        <textarea id="tweetContent" rows="5" placeholder="Compose your tweet..."></textarea>
+                    </div>
+                    <div class="composer-footer">
+                        <span class="char-count" id="charCounter">0 / 280</span>
+                        <div class="helper-tags">
+                            <span class="tag-helper" data-tag="#BigQuery">#BigQuery</span>
+                            <span class="tag-helper" data-tag="#GoogleCloud">#GoogleCloud</span>
+                            <span class="tag-helper" data-tag="#GCP">#GCP</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelTweetBtn">Cancel</button>
+                <button class="btn btn-tweet" id="publishTweetBtn">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <span>Tweet Now</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
