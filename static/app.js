@@ -13,6 +13,7 @@ let state = {
 const elements = {
     refreshBtn: document.getElementById('refreshBtn'),
     refreshIcon: document.getElementById('refreshIcon'),
+    exportCsvBtn: document.getElementById('exportCsvBtn'),
     syncStatus: document.getElementById('syncStatus'),
     statusText: document.querySelector('#syncStatus .status-text'),
     
@@ -57,6 +58,11 @@ function setupEventListeners() {
         if (!state.loading) {
             fetchReleases(true);
         }
+    });
+
+    // Export CSV Actions
+    elements.exportCsvBtn.addEventListener('click', () => {
+        exportToCsv();
     });
 
     // Search Input
@@ -336,9 +342,14 @@ function renderReleases() {
                     </span>
                 </div>
                 
-                <button class="share-action-btn" title="Compose Tweet for this update">
-                    <i class="fa-brands fa-x-twitter"></i>
-                </button>
+                <div class="card-actions">
+                    <button class="copy-action-btn" title="Copy to Clipboard">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                    <button class="share-action-btn" title="Compose Tweet for this update">
+                        <i class="fa-brands fa-x-twitter"></i>
+                    </button>
+                </div>
             </div>
             
             <div class="card-body">
@@ -346,6 +357,17 @@ function renderReleases() {
             </div>
         `;
         
+        // Attach click listener for copy button
+        const copyBtn = card.querySelector('.copy-action-btn');
+        copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigator.clipboard.writeText(item.text).then(() => {
+                showToast('Copied to clipboard!', 'success');
+            }).catch(err => {
+                showToast('Failed to copy text.', 'error');
+            });
+        });
+
         // Attach click listener for tweet button
         const shareBtn = card.querySelector('.share-action-btn');
         shareBtn.addEventListener('click', (e) => {
@@ -497,5 +519,47 @@ function updateCharCounter() {
         elements.publishTweetBtn.disabled = false;
     } else {
         elements.publishTweetBtn.disabled = false;
+    }
+}
+
+// Export releases to CSV format
+function exportToCsv() {
+    if (state.filteredReleases.length === 0) {
+        showToast('No releases available to export.', 'error');
+        return;
+    }
+    
+    // Header row
+    const headers = ['ID', 'Date', 'Type', 'Content'];
+    
+    // Data rows
+    const rows = state.filteredReleases.map(item => {
+        // Escape quotes by doubling them
+        const escapedText = item.text.replace(/"/g, '""');
+        return [
+            `"${item.id}"`,
+            `"${item.date}"`,
+            `"${item.type}"`,
+            `"${escapedText}"`
+        ];
+    });
+    
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    
+    // Create download link and trigger download
+    try {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `bigquery_releases_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Exported CSV successfully!', 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('Export to CSV failed.', 'error');
     }
 }

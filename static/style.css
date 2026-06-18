@@ -615,7 +615,13 @@ body {
     color: var(--text-muted);
 }
 
-.share-action-btn {
+.card-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.share-action-btn, .copy-action-btn {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.05);
     color: var(--text-secondary);
@@ -634,6 +640,14 @@ body {
     color: white;
     border-color: transparent;
     box-shadow: 0 0 10px var(--twitter-glow);
+    transform: scale(1.08);
+}
+
+.copy-action-btn:hover {
+    background: var(--primary);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 0 10px var(--primary-glow);
     transform: scale(1.08);
 }
 
